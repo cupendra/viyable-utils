@@ -163,6 +163,48 @@ public final class FieldRules {
                 : "An IFSC is 11 characters: four capital letters, a zero, then six capital letters or digits.";
     }
 
+    private static final Pattern GSTIN_CHARS = Pattern.compile("[A-Z0-9]+");
+    /** 2 digits of state, the 10-character PAN, the entity character, Z, a check character. */
+    private static final Pattern GSTIN = Pattern.compile("[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]");
+    private static final String GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    /**
+     * <b>A GSTIN: 15 characters, and its last one is a check character over the other fourteen</b> (ACCOUNTING_PLAN.md
+     * §19.5 F1). Two digits of state, the ten-character PAN, an entity character, {@code Z}, the check character. Capitals
+     * only, so one registration is never stored in two shapes.
+     *
+     * <p>⚠ THE CHECK CHARACTER IS WHAT CATCHES A TYPO. A GSTIN with one character wrong still has the right form; a tax
+     * return naming it is refused by the portal weeks later. The check is GSTN's own: each of the first fourteen
+     * characters is valued 0–35 ({@code 0-9A-Z}), weighted 1, 2, 1, 2 …, each product reduced to quotient + remainder
+     * by 36 and summed; the check character is {@code (36 − sum mod 36) mod 36}.
+     *
+     * <p>⚠ It proves the number is well formed, never that it is registered or whose it is. Blank is no problem here.
+     */
+    public static String gstinProblem(String value) {
+        if (blank(value)) {
+            return null;
+        }
+        String typed = value.trim();
+        if (!GSTIN_CHARS.matcher(typed).matches()) {
+            return "A GSTIN takes capital letters A to Z and digits only.";
+        }
+        if (!GSTIN.matcher(typed).matches()) {
+            return "That GSTIN is not in the right form: 15 characters, like 36AAGCG5678K1Z0.";
+        }
+        return typed.charAt(14) == gstinCheckCharacter(typed) ? null
+                : "That GSTIN's last character does not match the rest, so one of its characters is mistyped.";
+    }
+
+    /** The check character for a GSTIN's first fourteen characters (each one of {@code 0-9A-Z}). */
+    static char gstinCheckCharacter(String gstin) {
+        int sum = 0;
+        for (int i = 0; i < 14; i++) {
+            int product = GSTIN_ALPHABET.indexOf(gstin.charAt(i)) * (i % 2 == 0 ? 1 : 2);
+            sum += product / 36 + product % 36;
+        }
+        return GSTIN_ALPHABET.charAt((36 - sum % 36) % 36);
+    }
+
     private static final Pattern NUMBER_CODE_CHARS = Pattern.compile("[A-Z0-9]+");
 
     /**

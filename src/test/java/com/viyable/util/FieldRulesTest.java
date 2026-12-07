@@ -156,6 +156,27 @@ class FieldRulesTest {
         org.junit.jupiter.api.Assertions.assertEquals(sentence, FieldRules.ifscProblem("HDFC000123"));
     }
 
+    /** ACCOUNTING_PLAN.md §19.5 F1. 27AAPFU0939F1ZV is the worked example GSTN's own documents use. */
+    @org.junit.jupiter.api.Test
+    void aGstinIsFifteenCharactersAndItsLastOneChecksTheRest() {
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.gstinProblem("27AAPFU0939F1ZV"));
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.gstinProblem("36AAGCG5678K1Z0"));
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.gstinProblem(" 36AAGCG5678K1Z0 "));
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.gstinProblem(" "));
+        String mistyped = "That GSTIN's last character does not match the rest, so one of its characters is mistyped.";
+        org.junit.jupiter.api.Assertions.assertEquals(mistyped, FieldRules.gstinProblem("27AAPFU0939F1ZU"), "the check character");
+        org.junit.jupiter.api.Assertions.assertEquals(mistyped, FieldRules.gstinProblem("27AAPFU0938F1ZV"), "one digit of the PAN");
+        org.junit.jupiter.api.Assertions.assertEquals(mistyped, FieldRules.gstinProblem("37AAGCG5678K1Z0"), "the state");
+        String form = "That GSTIN is not in the right form: 15 characters, like 36AAGCG5678K1Z0.";
+        org.junit.jupiter.api.Assertions.assertEquals(form, FieldRules.gstinProblem("36AAGCG5678K1Z"));
+        org.junit.jupiter.api.Assertions.assertEquals(form, FieldRules.gstinProblem("36AAGCG5678K1Z00"));
+        org.junit.jupiter.api.Assertions.assertEquals(form, FieldRules.gstinProblem("36AAGCG5678K1X0"), "the fourteenth is Z");
+        org.junit.jupiter.api.Assertions.assertEquals(form, FieldRules.gstinProblem("AAGCG5678K1Z036"));
+        String chars = "A GSTIN takes capital letters A to Z and digits only.";
+        org.junit.jupiter.api.Assertions.assertEquals(chars, FieldRules.gstinProblem("36aagcg5678k1z0"));
+        org.junit.jupiter.api.Assertions.assertEquals(chars, FieldRules.gstinProblem("36-AAGCG5678K-1Z0"));
+    }
+
     /**
      * The firm's code in its document numbers (ACCOUNTING_PLAN.md §17.13.9). ⚠ The limit and the reserved codes are
      * handed in (data, from firmland's catalogue), never held by the rule.
