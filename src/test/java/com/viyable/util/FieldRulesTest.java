@@ -158,6 +158,26 @@ class FieldRulesTest {
 
     /** ACCOUNTING_PLAN.md §19.5 F1. 27AAPFU0939F1ZV is the worked example GSTN's own documents use. */
     @org.junit.jupiter.api.Test
+    void aTcsRegistrationsGstinHasCWhereAnOrdinaryOneHasZ() {
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.tcsGstinProblem("36AABCF1234A1CQ"), "GSTN's tool takes this one in Table 14");
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.tcsGstinProblem(" 36AABCF1234A1CQ "));
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.tcsGstinProblem(""));
+        org.junit.jupiter.api.Assertions.assertNull(FieldRules.tcsGstinProblem(
+                "36HYDF01234A1C" + FieldRules.gstinCheckCharacter("36HYDF01234A1C")), "built on a TAN");
+        org.junit.jupiter.api.Assertions.assertEquals("That is an ordinary GSTIN. A TCS registration has its own, with C as the "
+                + "fourteenth character, like 36AABCF1234A1CQ.", FieldRules.tcsGstinProblem("36AABCF1234A1ZF"),
+                "the same business's ordinary registration: GSTN's tool refuses it in Table 14");
+        org.junit.jupiter.api.Assertions.assertEquals("That GSTIN's last character does not match the rest, so one of its "
+                + "characters is mistyped.", FieldRules.tcsGstinProblem("36AABCF1234A1CR"));
+        String form = "That is not a TCS registration's GSTIN: 15 characters with C as the fourteenth, like 36AABCF1234A1CQ.";
+        org.junit.jupiter.api.Assertions.assertEquals(form, FieldRules.tcsGstinProblem("36AABCF1234A1DQ"), "D is a TDS deductor's");
+        org.junit.jupiter.api.Assertions.assertEquals(form, FieldRules.tcsGstinProblem("36AABCF1234A1C"));
+        org.junit.jupiter.api.Assertions.assertEquals("A GSTIN takes capital letters A to Z and digits only.",
+                FieldRules.tcsGstinProblem("36aabcf1234a1cq"));
+        org.junit.jupiter.api.Assertions.assertNotNull(FieldRules.gstinProblem("36AABCF1234A1CQ"), "and it is not an ordinary GSTIN");
+    }
+
+    @Test
     void aGstinIsFifteenCharactersAndItsLastOneChecksTheRest() {
         org.junit.jupiter.api.Assertions.assertNull(FieldRules.gstinProblem("27AAPFU0939F1ZV"));
         org.junit.jupiter.api.Assertions.assertNull(FieldRules.gstinProblem("36AAGCG5678K1Z0"));

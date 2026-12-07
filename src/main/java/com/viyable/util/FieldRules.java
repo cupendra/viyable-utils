@@ -195,6 +195,37 @@ public final class FieldRules {
                 : "That GSTIN's last character does not match the rest, so one of its characters is mistyped.";
     }
 
+    /** As {@link #GSTIN}, with {@code C} where an ordinary registration has {@code Z}; on the PAN, or on a TAN. */
+    private static final Pattern TCS_GSTIN =
+            Pattern.compile("[0-9]{2}([A-Z]{5}[0-9]{4}[A-Z]|[A-Z]{4}[0-9]{5}[A-Z])[1-9A-Z]C[0-9A-Z]");
+
+    /**
+     * <b>The GSTIN of a registration as a tax collector at source</b> (s.52: an e-commerce operator), ACCOUNTING_PLAN.md
+     * §19.14: as a GSTIN, but its fourteenth character is {@code C}, not {@code Z}, and it may be built on a TAN.
+     *
+     * <p>⚠ A DIFFERENT REGISTRATION FROM THE SAME BUSINESS'S ORDINARY GSTIN, and the two are not interchangeable: GSTN's
+     * offline tool V3.2.4 accepts a Table 14 row naming {@code 36AABCF1234A1CQ} and refuses the same row naming
+     * {@code 36AABCF1234A1ZF} (tested 2026-12-07). So the ordinary form is refused here, in a sentence that says why.
+     * Blank is no problem here.
+     */
+    public static String tcsGstinProblem(String value) {
+        if (blank(value)) {
+            return null;
+        }
+        String typed = value.trim();
+        if (!GSTIN_CHARS.matcher(typed).matches()) {
+            return "A GSTIN takes capital letters A to Z and digits only.";
+        }
+        if (GSTIN.matcher(typed).matches()) {
+            return "That is an ordinary GSTIN. A TCS registration has its own, with C as the fourteenth character, like 36AABCF1234A1CQ.";
+        }
+        if (!TCS_GSTIN.matcher(typed).matches()) {
+            return "That is not a TCS registration's GSTIN: 15 characters with C as the fourteenth, like 36AABCF1234A1CQ.";
+        }
+        return typed.charAt(14) == gstinCheckCharacter(typed) ? null
+                : "That GSTIN's last character does not match the rest, so one of its characters is mistyped.";
+    }
+
     /** The check character for a GSTIN's first fourteen characters (each one of {@code 0-9A-Z}). */
     static char gstinCheckCharacter(String gstin) {
         int sum = 0;
