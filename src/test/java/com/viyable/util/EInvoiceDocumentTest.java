@@ -95,6 +95,21 @@ class EInvoiceDocumentTest {
     }
 
     @Test
+    void theSchemaVersionFollowsTheDocumentsDay_1point2FromTheFirstOfJanuary2027() {
+        assertEquals("1.1", EInvoiceDocument.request(invoiceOn(LocalDate.of(2026, 12, 31))).get("Version"));
+        assertEquals("1.2", EInvoiceDocument.request(invoiceOn(LocalDate.of(2027, 1, 1))).get("Version"));
+        assertEquals("1.2", EInvoiceDocument.request(invoiceOn(LocalDate.of(2027, 4, 1))).get("Version"));
+        assertEquals("1.1", EInvoiceDocument.version(null), "an undated document is refused anyway; it never says 1.2");
+    }
+
+    private static EInvoiceDocument.Input invoiceOn(LocalDate day) {
+        EInvoiceDocument.Input in = good();
+        return new EInvoiceDocument.Input(in.type(), in.number(), day, in.seller(), in.buyer(), in.shipTo(),
+                in.placeOfSupply(), in.lines(), in.taxableTotal(), in.cgstTotal(), in.sgstTotal(), in.igstTotal(),
+                in.otherCharges(), in.roundOff(), in.total(), in.preceding(), in.minHsnDigits());
+    }
+
+    @Test
     void aDocumentWithNoNumberYetIsJudgedOnEverythingElse() {
         EInvoiceDocument.Input unnumbered = good().numbered(null);
         assertEquals(List.of(), EInvoiceDocument.problems(unnumbered));

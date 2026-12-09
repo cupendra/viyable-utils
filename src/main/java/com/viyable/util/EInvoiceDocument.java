@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * <b>One document as the Invoice Registration Portal takes it</b> (NIC's INV-01, API version 1.1; ACCOUNTING_PLAN.md
+ * <b>One document as the Invoice Registration Portal takes it</b> (NIC's INV-01, schema version 1.1, and 1.2 for documents dated from 1 Jan 2027; ACCOUNTING_PLAN.md
  * §20.2, §20.17): the request, and what in the document the portal is sure to refuse, said before it is asked.
  *
  * <p>Pure: it works on the values handed in and holds nothing. The issuer (OMS for sales documents; the accounting
@@ -37,6 +37,21 @@ public final class EInvoiceDocument {
     public static final String INVOICE = "INV";
     public static final String CREDIT_NOTE = "CRN";
     public static final String DEBIT_NOTE = "DBN";
+
+    /**
+     * The first day whose documents are sent as schema version 1.2 (Notification 05/2026-CT, para 67; ACCOUNTING_PLAN.md
+     * §20.21 D7): the version becomes "1.2" and the supply-type list grows (RCMDOM, RCMIMP, SEZWPA, SEZWPNA). Nothing we
+     * send changes shape: we send B2B only.
+     */
+    public static final LocalDate VERSION_1_2_FROM = LocalDate.of(2027, 1, 1);
+
+    /**
+     * The schema version for a document of {@code day}: "1.2" from {@link #VERSION_1_2_FROM}, else "1.1". It follows the
+     * DOCUMENT's day (owner, §20.22), so a document's request does not change with the day it happens to be sent.
+     */
+    public static String version(LocalDate day) {
+        return day != null && !day.isBefore(VERSION_1_2_FROM) ? "1.2" : "1.1";
+    }
 
     /** The portal takes at most this many lines in one document. */
     public static final int MAX_LINES = 1000;
@@ -218,7 +233,7 @@ public final class EInvoiceDocument {
     /** The body to send, in the portal's own names. Call it for a document {@link #problems} found nothing wrong with. */
     public static Map<String, Object> request(Input in) {
         Map<String, Object> r = new LinkedHashMap<>();
-        r.put("Version", "1.1");
+        r.put("Version", version(in.date()));
 
         Map<String, Object> tran = new LinkedHashMap<>();
         tran.put("TaxSch", "GST");
